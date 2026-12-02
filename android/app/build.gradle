@@ -59,6 +59,8 @@ react {
  */
 def enableProguardInReleaseBuilds = false
 
+def hasUploadKey = project.hasProperty('AIRAVIANA_UPLOAD_STORE_FILE')
+
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
@@ -92,15 +94,24 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Upload key for Play Store builds; set these in ~/.gradle/gradle.properties.
+        if (hasUploadKey) {
+            release {
+                storeFile file(AIRAVIANA_UPLOAD_STORE_FILE)
+                storePassword AIRAVIANA_UPLOAD_STORE_PASSWORD
+                keyAlias AIRAVIANA_UPLOAD_KEY_ALIAS
+                keyPassword AIRAVIANA_UPLOAD_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
+            // Falls back to the debug key until an upload key is configured.
             // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig hasUploadKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
